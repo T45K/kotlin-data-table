@@ -1,13 +1,39 @@
 package com.github.t45k.kotlin_data_table
 
+/**
+ * Parses a multi-line [table] string into a list of [StrTableRow].
+ *
+ * Lines are split in an OS-independent way (`\n`, `\r\n` and `\r` are all
+ * accepted) and blank lines are ignored. Every cell is trimmed. Mapping each
+ * cell to its appropriate type is the caller's responsibility.
+ *
+ * ```
+ * strTableToRow(
+ *     """
+ *     Bob   |  27 | MALE
+ *     Alice |  34 | FEMALE
+ *     """.trimIndent()
+ * ).map { (name, age, gender) -> Person(name, age.toInt(), Gender.valueOf(gender)) }
+ * ```
+ *
+ * @throws IllegalArgumentException if the rows do not all have the same number
+ * of columns.
+ */
 fun strTableToRow(table: String, delimiter: String = "|"): List<StrTableRow> {
-    return table.split(System.lineSeparator())
+    val cells = table.lines()
         .filter { it.isNotBlank() }
-        .map { line -> line.split(delimiter).map { it.trim() } }
-        .map { StrTableRow(it) }
+        .map { line -> line.split(delimiter).map(String::trim) }
+    requireUniformColumns(cells)
+    return cells.map(::StrTableRow)
 }
 
-class StrTableRow(private val values: List<String>) {
+/**
+ * A single row parsed from a string table.
+ *
+ * Supports positional access through destructuring (`component1`..`component10`,
+ * i.e. up to ten columns) or through [get]. All cells are [String].
+ */
+class StrTableRow internal constructor(internal val values: List<String>) {
     operator fun component1(): String = values[0]
     operator fun component2(): String = values[1]
     operator fun component3(): String = values[2]
@@ -22,7 +48,12 @@ class StrTableRow(private val values: List<String>) {
     operator fun get(index: Int): String = values[index]
 
     override fun toString(): String = values.toString()
+
     override fun hashCode(): Int = values.hashCode()
-    override fun equals(other: Any?): Boolean =
-        this.values == (other as? TableRow)?.values
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is StrTableRow) return false
+        return values == other.values
+    }
 }

@@ -7,7 +7,7 @@ This is inspired by [Spock Data Tables](https://spockframework.org/spock/docs/2.
 
 ## Install
 
-Please refer to [JitPack page](https://jitpack.io/#T45K/kotlin-data-table/0.1.1).
+Please refer to [JitPack page](https://jitpack.io/#T45K/kotlin-data-table/0.1.2).
 
 ### Maven
 
@@ -20,9 +20,9 @@ Please refer to [JitPack page](https://jitpack.io/#T45K/kotlin-data-table/0.1.1)
 </repositories>
 
 <dependency>
-  <groupId>com.github.t45k</groupId>
+  <groupId>com.github.T45K</groupId>
   <artifactId>kotlin-data-table</artifactId>
-  <version>0.0.1</version>
+  <version>0.1.2</version>
 </dependency>
 ```
 
@@ -36,13 +36,13 @@ repositories {
 }
 
 dependencies {
-    implementation("com.github.T45K:kotlin-data-table:0.1.0")
+    implementation("com.github.T45K:kotlin-data-table:0.1.2")
 }
 ```
 
 ## How to use
 
-Please refer to [test cases](./src/test/kotlin/io/github/t45k/kotlin_data_table/TableTest.kt).
+Please refer to [test cases](./src/test/kotlin/com/github/t45k/kotlin_data_table/TableTest.kt).
 
 `tableToRow` converts table DSL to tuple of columns.<br>
 It is destructive.
@@ -79,7 +79,7 @@ listOf(
 )
 ```
 
-You cal use multi-line string instead.<br>
+You can use multi-line string instead.<br>
 Please note that it is your own responsibility to map string type to appropriate type.
 
 ```kotlin
@@ -100,3 +100,31 @@ strTableToRowWithName(
   """.trimIndent()
 ).map { Person(it["name"], it["age"].toInt(), Gender.valueOf(it["gender"])) }
 ```
+
+### JUnit 5 integration
+
+`toDynamicTests` turns a table into JUnit 5 `DynamicTest`s, so you can drive a
+`@TestFactory` directly &mdash; the closest experience to Spock's data tables.
+`junit-jupiter-api` is required only for this helper and is declared as
+`compileOnly`, so it is **not** forced onto consumers who do not use it.
+
+```kotlin
+@TestFactory
+fun additions(): List<DynamicTest> = tableToRow {
+  1 `|` 2 `|` 3
+  4 `|` 5 `|` 9
+}.toDynamicTests { (a: Int, b: Int, expected: Int) ->
+  assertEquals(expected, a + b)
+}
+```
+
+### Notes
+
+- `null` cells are supported, e.g. `"Bob" `|` null`.
+- Every row must have the same number of columns; otherwise an
+  `IllegalArgumentException` is thrown with the offending row number.
+- An empty body (or a header-only body for the `*WithName` variants) yields an
+  empty list.
+- Multi-line strings are split in an OS-independent way (`\n`, `\r\n` and `\r`).
+- Positional reads use unchecked casts, so keeping the requested type consistent
+  with the cell value is your responsibility.
